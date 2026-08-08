@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scene Generator — Script to AI Video Prompts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#37353E; --panel:#44444E; --panel-3:#37353E; --line:rgba(211,218,217,.16);
+    --paper:#D3DAD9; --ink:#D3DAD9; --ink-dim:rgba(211,218,217,.72); --muted:rgba(211,218,217,.48);
+    --record:#715A5A; --accent:#715A5A; --accent-dim:#5d4a4a; --accent-tint:#938786;
+    --on-accent:#D3DAD9; --paper-ink:#37353E; --paper-light:#d8dede;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'ITC Avant Garde Gothic','Poppins',sans-serif;}
+  .clap{height:12px;background:repeating-linear-gradient(-45deg,var(--bg) 0 20px,var(--accent) 20px 40px);}
+  header{padding:26px 24px 22px;border-bottom:1px solid var(--line);background:var(--panel-3);}
+  .wrap{max-width:900px;margin:0 auto;}
+  h1{font-family:'ITC Avant Garde Gothic','Poppins',sans-serif;font-weight:400;text-transform:uppercase;font-size:clamp(26px,4vw,38px);margin:0 0 6px;letter-spacing:.01em;}
+  h1 span{color:var(--accent);}
+  .sub{color:var(--muted);font-size:13.5px;line-height:1.6;max-width:620px;}
+
+  main{max-width:900px;margin:0 auto;padding:26px 24px 100px;}
+
+  .step{border:1px solid var(--line);background:var(--panel);padding:18px;margin-bottom:18px;}
+  .step-head{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+  .step-tag{
+    font-family:'ITC Avant Garde Gothic','Poppins',sans-serif;font-size:11px;text-transform:uppercase;
+    color:var(--on-accent);background:var(--accent);padding:3px 8px;letter-spacing:.04em;
+  }
+  .step-label{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-dim);font-weight:600;}
+
+  #rawScriptInput{
+    width:100%;min-height:160px;background:var(--panel-3);border:1px solid var(--line);color:var(--ink);
+    padding:12px 14px;font-family:'Courier Prime',monospace;font-size:13px;line-height:1.65;resize:vertical;
+  }
+  #rawScriptInput:focus{outline:none;border-color:var(--accent-dim);}
+  .upload-row{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap;}
+  .file-btn{
+    font-family:'Courier Prime',monospace;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;
+    background:var(--panel-3);border:1px solid var(--line);color:var(--ink-dim);padding:9px 14px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .file-btn:hover{border-color:var(--accent-dim);color:var(--accent);}
+  .file-btn input{display:none;}
+  .file-name{font-size:11.5px;color:var(--muted);font-family:'Courier Prime',monospace;}
+
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{
+    font-size:12.5px;padding:8px 14px;border:1px solid var(--line);
+    background:var(--panel-3);color:var(--ink-dim);cursor:pointer;
+    border-radius:20px;user-select:none;transition:.15s;
+  }
+  .chip.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700;}
+  .custom-setting-input{
+    margin-top:10px;background:var(--panel-3);border:1px solid var(--line);color:var(--ink);
+    padding:9px 12px;font-family:'ITC Avant Garde Gothic','Poppins',sans-serif;font-size:13.5px;width:100%;
+  }
+  .custom-setting-input:focus{outline:none;border-color:var(--accent-dim);}
+
+  .row-controls{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:14px;}
+  .ctrl-group{display:flex;align-items:center;gap:10px;}
+  .ctrl-group label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);}
+  .seg{display:flex;border:1px solid var(--line);overflow:hidden;}
+  .seg button{
+    background:var(--panel-3);border:none;color:var(--ink-dim);font-family:'Courier Prime',monospace;
+    font-size:12px;padding:8px 16px;cursor:pointer;letter-spacing:.03em;
+  }
+  .seg button.active{background:var(--accent);color:var(--on-accent);font-weight:700;}
+  input[type=number]{
+    width:60px;background:var(--panel-3);border:1px solid var(--line);color:var(--ink);
+    padding:7px 8px;font-family:'Courier Prime',monospace;font-size:13px;
+  }
+  .calc{font-family:'Courier Prime',monospace;font-size:12px;color:var(--accent);}
+
+  .style-line{
+    margin-top:14px;padding:10px 12px;background:var(--panel-3);border:1px solid var(--line);
+    font-family:'Courier Prime',monospace;font-size:11.5px;color:var(--muted);line-height:1.6;
+  }
+  .style-line b{color:var(--accent);}
+
+  .generate{
+    width:100%;padding:15px;background:var(--accent);color:var(--on-accent);border:none;
+    font-family:'ITC Avant Garde Gothic','Poppins',sans-serif;font-weight:700;text-transform:uppercase;font-size:14px;
+    letter-spacing:.03em;cursor:pointer;margin-top:16px;
+  }
+  .generate:hover{background:var(--accent-tint);}
+
+  .out-actions{display:flex;gap:8px;margin:26px 0 16px;}
+  .mini{
+    font-family:'Courier Prime',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.05em;
+    background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);padding:9px 14px;cursor:pointer;
+  }
+  .mini:hover{border-color:var(--accent-dim);color:var(--accent);}
+
+  .boundary{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 0;}
+  .boundary .bline{flex:1;height:1px;background:repeating-linear-gradient(90deg,var(--line) 0 6px, transparent 6px 11px);}
+  .boundary button{
+    background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);
+    font-family:'Courier Prime',monospace;font-size:10.5px;padding:5px 9px;cursor:pointer;white-space:nowrap;
+  }
+  .boundary button:hover{border-color:var(--accent-dim);color:var(--accent);}
+  .boundary button:disabled{opacity:.25;cursor:default;}
+  .boundary button:disabled:hover{border-color:var(--line);color:var(--ink-dim);}
+
+  .clip{
+    background:var(--paper);color:var(--paper-ink);padding:16px 18px;position:relative;
+    box-shadow:0 8px 18px rgba(0,0,0,.3);
+  }
+  .clip::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:repeating-linear-gradient(180deg,var(--record) 0 8px,transparent 8px 16px);}
+  .clip-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
+  .clip-title{font-family:'ITC Avant Garde Gothic','Poppins',sans-serif;font-size:14px;text-transform:uppercase;color:var(--paper-ink);}
+  .clip-dur{font-family:'Courier Prime',monospace;font-size:11px;color:rgba(55,53,62,.62);}
+  .clip-dur.over{color:var(--record);font-weight:700;}
+  .clip pre{
+    font-family:'Courier Prime',monospace;font-size:12.5px;line-height:1.7;white-space:pre-wrap;margin:0 0 10px;color:var(--paper-ink);
+  }
+  .action-input{
+    width:100%;background:var(--paper-light);border:1px solid rgba(55,53,62,.25);color:var(--paper-ink);padding:8px 10px;
+    font-family:'ITC Avant Garde Gothic','Poppins',sans-serif;font-size:12.5px;margin-bottom:10px;
+  }
+  .action-input::placeholder{color:rgba(55,53,62,.55);}
+  .clip-tools{display:flex;justify-content:space-between;align-items:center;}
+  .copy-mini, .split-mini{
+    font-family:'Courier Prime',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;
+    background:transparent;border:1px solid rgba(55,53,62,.3);color:var(--paper-ink);padding:6px 12px;cursor:pointer;
+  }
+  .copy-mini{background:var(--paper-ink);color:var(--paper);border-color:var(--paper-ink);}
+  .copy-mini:hover{background:var(--panel);}
+  .split-mini:hover{background:var(--paper-ink);color:var(--paper);border-color:var(--paper-ink);}
+  .split-mini:disabled{opacity:.3;cursor:default;}
+
+  .empty{border:1px dashed var(--line);padding:50px 20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7;}
+
+  footer{max-width:900px;margin:0 auto;padding:10px 24px 40px;color:var(--muted);font-size:11px;font-family:'Courier Prime',monospace;}
+</style>
+</head>
+<body>
+
+<div class="clap"></div>
+<header>
+  <div class="wrap">
+    <h1>Scene <span>Generator</span></h1>
+    <div class="sub">Upload any script, drop it into a new setting, and it gets cut sentence-by-sentence into 4,6,8,10 second clips — each one a ready-to-copy prompt for Google Flow or any AI video tool.</div>
+  </div>
+</header>
+
+<main>
+
+  <div class="step">
+    <div class="step-head"><div class="step-tag">1</div><div class="step-label">Upload or paste your script</div></div>
+    <textarea id="rawScriptInput" placeholder="Paste your full script here...">Older Man: I am 78 years old, but I look 40 because of these three things. Save this video, you never know when your body will need it. Number one: Chia seeds in warm water. Put a tablespoon of chia seeds in warm water and let them soak overnight. Drink it every morning on an empty stomach. It sweeps the fat right out of your system, speeds up your metabolism, and kills the sugar cravings before they even start. But a flat stomach does not mean much if your skin is still dull and tired. Number two: Turmeric and raw honey. Mix half a teaspoon of turmeric with a tablespoon of raw honey. Apply it to your face for 15 minutes. It smooths the lines, tightens the skin, and brings the glow back.</textarea>
+    <div class="upload-row">
+      <label class="file-btn">
+        📄 Upload .txt file
+        <input type="file" id="fileInput" accept=".txt,.md" onchange="handleFile(event)">
+      </label>
+      <span class="file-name" id="fileNameLabel"></span>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head"><div class="step-tag">2</div><div class="step-label">Choose a new setting</div></div>
+    <div class="chip-row" id="settingChips"></div>
+    <input type="text" class="custom-setting-input" id="customSetting" placeholder="Or describe your own setting..." oninput="onCustomSetting()">
+  </div>
+
+  <div class="step">
+    <div class="step-head"><div class="step-tag">3</div><div class="step-label">Clip length</div></div>
+    <div style="font-size:12.5px;color:var(--ink-dim);line-height:1.7;">Detected automatically per clip — each one is timed to whichever fits best: <b style="color:var(--accent);">4s, 6s, 8s, or 10s</b>, matching what Flow/Omniflash supports. No setup needed.</div>
+    <div class="style-line"><b>Style applied to every clip:</b> Deep depth of field, no background blur or portrait mode, natural sunlight, real skin texture, no CGI or beauty filter, authentic iPhone HDR.</div>
+  </div>
+
+  <button class="generate" onclick="cutScript()">Generate scenes →</button>
+
+  <div id="output"></div>
+</main>
+
+<footer>Runs entirely in your browser. Nothing typed here is uploaded anywhere.</footer>
+
+<script>
+const QUALITY_PROMPT = "Deep depth of field with absolutely no background blur or portrait mode effect. Every part of the image is sharp and detailed. Natural sunlight creates realistic shadows. Real skin texture with pores and imperfections visible, no plastic skin, no beauty filter effect, no CGI appearance, no airbrushed look. Authentic iPhone HDR processing with realistic exposure and color balance.";
+const IMAGE_NOTE = "If this prompt is used to generate a still image instead of a video, the result must not include any text overlays, captions, or watermarks, and must not be split into a grid or multiple panels — just one single, continuous scene.";
+
+const SETTING_PRESETS = [
+  { label: 'Farm', value: 'On a farm, surrounded by open fields, barns, and livestock in the background' },
+  { label: 'Street', value: 'On a busy city street, storefronts and pedestrians passing in the background' },
+  { label: 'Beach', value: 'On a beach at golden hour, waves and open ocean in the background' },
+  { label: 'Kitchen', value: 'In a home kitchen, natural window light, countertops in the background' },
+  { label: 'Backyard', value: 'In a backyard garden, natural greenery and daylight' },
+  { label: 'Gym', value: 'Inside a gym, equipment and mirrors in the background' },
+  { label: 'Living room', value: 'In a cozy living room, soft daylight through a window' },
+  { label: 'Rooftop', value: 'On a rooftop terrace, city skyline in the background' },
+];
+
+// Clip length is fully automatic: each clip's spoken length is measured, then rounded
+// up to whichever of these Flow/Omniflash-supported durations fits it best.
+const WPS = 2.4; // average natural speaking pace, words per second
+const ALLOWED_DURATIONS = [4, 6, 8, 10];
+const MAX_DURATION = ALLOWED_DURATIONS[ALLOWED_DURATIONS.length - 1];
+
+let selectedSetting = SETTING_PRESETS[0].value;
+let selectedChipIndex = 0;
+let sentences = [];
+let chunks = [];
+let actionNotes = {};
+let speakers = [];
+let characterDescs = {};
+let characterWardrobe = {};
+
+function renderSettingChips(){
+  const c = document.getElementById('settingChips');
+  c.innerHTML = SETTING_PRESETS.map((s, i) => `
+    <div class="chip ${i===selectedChipIndex ? 'active':''}" onclick="pickSetting(${i})">${s.label}</div>
+  `).join('');
+}
+function pickSetting(i){
+  selectedChipIndex = i;
+  selectedSetting = SETTING_PRESETS[i].value;
+  document.getElementById('customSetting').value = '';
+  renderSettingChips();
+  if(chunks.length) renderOutput();
+}
+function onCustomSetting(){
+  const v = document.getElementById('customSetting').value.trim();
+  if(v){
+    selectedChipIndex = -1;
+    selectedSetting = v;
+    renderSettingChips();
+  }
+  if(chunks.length) renderOutput();
+}
+
+function handleFile(evt){
+  const file = evt.target.files[0];
+  if(!file) return;
+  document.getElementById('fileNameLabel').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = e => { document.getElementById('rawScriptInput').value = e.target.result; };
+  reader.readAsText(file);
+}
+
+function countWords(s){ return (s.trim().match(/\S+/g) || []).length; }
+
+// Detects "Speaker Name:" labels at the start of a line (e.g. "Interviewer:", "Old Man:",
+// "Woman:") and tags every sentence with whichever speaker is currently active. A label
+// carries forward to following unlabeled lines until a new label appears.
+const SPEAKER_LABEL_RE = /^\s*([A-Z][A-Za-z0-9' .-]{1,28}?)\s*:\s*(.*)$/;
+const RESERVED_LABELS = new Set(['setting','character','characters','style','duration','action','dialogue','note','notes','scene','clip']);
+function parseScript(text){
+  const lines = text.split(/\n+/);
+  let currentSpeaker = null;
+  const sentObjs = [];
+  lines.forEach(line => {
+    let content = line.trim();
+    if(!content) return;
+    const m = content.match(SPEAKER_LABEL_RE);
+    // Only treat it as a speaker label if it's short-ish (a name/role, not a random colon in
+    // dialogue) and not one of our own prompt field names (SETTING, CHARACTER, STYLE, etc.)
+    if(m && m[1].split(/\s+/).length <= 4 && !RESERVED_LABELS.has(m[1].trim().toLowerCase())){
+      currentSpeaker = m[1].trim();
+      content = m[2].trim();
+    }
+    if(!content) return;
+    const clean = content.replace(/\s+/g, ' ').trim();
+    const matches = clean.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || [clean];
+    matches.forEach(s => {
+      const t = s.trim();
+      if(t) sentObjs.push({ text: t, speaker: currentSpeaker });
+    });
+  });
+  return sentObjs;
+}
+
+function detectSpeakers(sentArr){
+  const list = [];
+  sentArr.forEach(s => { if(s.speaker && !list.includes(s.speaker)) list.push(s.speaker); });
+  return list;
+}
+
+// Best-effort guess at what a speaker label represents, so the character panel
+// starts pre-filled with something reasonable (interviewer / man / woman / kid / old man, etc.)
+function inferCharacterHint(name){
+  if(!name) return '';
+  const n = name.toLowerCase();
+  if(n.includes('interview')) return 'An interviewer, professional and attentive';
+  if(n.includes('narrat')) return 'Narrator (voice only, may not appear on screen)';
+  const old = n.includes('old') || n.includes('elder') || n.includes('senior') || n.includes('grand');
+  const kid = n.includes('kid') || n.includes('child') || n.includes('boy') || n.includes('girl') || n.includes('teen');
+  const female = n.includes('woman') || n.includes('lady') || n.includes('girl') || n.includes('mom') || n.includes('mother') || n.includes('wife') || n.includes('grandma');
+  const male = n.includes('man') || n.includes('guy') || n.includes('boy') || n.includes('dad') || n.includes('father') || n.includes('husband') || n.includes('grandpa');
+  if(kid) return female ? 'A young girl' : (male ? 'A young boy' : 'A child');
+  if(old) return female ? 'An elderly woman' : 'An elderly man';
+  if(female) return 'A woman';
+  if(male) return 'A man';
+  return name; // fallback: use the label itself (e.g. a proper name) as the starting description
+}
+
+function initCharacterDescs(){
+  speakers.forEach(sp => {
+    if(!(sp in characterDescs)) characterDescs[sp] = inferCharacterHint(sp);
+    if(!(sp in characterWardrobe)) characterWardrobe[sp] = '';
+  });
+}
+
+// Groups sentences into clips purely by word budget (capped at MAX_DURATION), so
+// clips stay within an auto-detectable length even when a character's turn is short.
+// Never splits a sentence apart — only whole sentences move between clips.
+function autoGroupIdx(sentArr, maxWords){
+  const groups = [];
+  let current = [];
+  let count = 0;
+  sentArr.forEach((sObj, idx) => {
+    const w = countWords(sObj.text);
+    if(current.length && count + w > maxWords){
+      groups.push(current);
+      current = [];
+      count = 0;
+    }
+    current.push(idx);
+    count += w;
+  });
+  if(current.length) groups.push(current);
+  return groups;
+}
+
+function cutScript(){
+  const raw = document.getElementById('rawScriptInput').value;
+  sentences = parseScript(raw);
+  chunks = autoGroupIdx(sentences, Math.round(WPS * MAX_DURATION));
+  actionNotes = {};
+  speakers = detectSpeakers(sentences);
+  initCharacterDescs();
+  renderOutput();
+  document.getElementById('output').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function chunkText(idxArr){ return idxArr.map(i => sentences[i].text).join(' '); }
+function chunkWordCount(idxArr){ return idxArr.reduce((sum,i) => sum + countWords(sentences[i].text), 0); }
+function chunkSeconds(idxArr){ return Math.round((chunkWordCount(idxArr) / WPS) * 10) / 10; }
+// Picks whichever supported duration (4/6/8/10s) is the tightest fit for how long
+// this clip actually takes to say, so short lines don't get stretched to 10s.
+function clipDuration(idxArr){
+  const natural = chunkSeconds(idxArr);
+  const fit = ALLOWED_DURATIONS.find(d => natural <= d);
+  return fit !== undefined ? fit : MAX_DURATION;
+}
+function chunkSpeakers(idxArr){
+  const list = [];
+  idxArr.forEach(i => { const sp = sentences[i].speaker; if(sp && !list.includes(sp)) list.push(sp); });
+  return list;
+}
+
+// Collapses consecutive same-speaker sentences within a clip into labeled blocks,
+// e.g. [{speaker:'Interviewer', text:'...'}, {speaker:'Old Man', text:'...'}]
+// so a merged/multi-speaker clip still makes clear who says what.
+function chunkDialogueBlocks(idxArr){
+  const blocks = [];
+  idxArr.forEach(i => {
+    const sp = sentences[i].speaker;
+    const t = sentences[i].text;
+    const last = blocks[blocks.length - 1];
+    if(last && last.speaker === sp){
+      last.text += ' ' + t;
+    } else {
+      blocks.push({ speaker: sp, text: t });
+    }
+  });
+  return blocks;
+}
+
+function updateCharacterDesc(i, value){
+  characterDescs[speakers[i]] = value;
+  chunks.forEach((_, idx) => {
+    const el = document.getElementById('pre-'+idx);
+    if(el) el.textContent = clipPromptText(idx);
+  });
+}
+function updateCharacterWardrobe(i, value){
+  characterWardrobe[speakers[i]] = value;
+  chunks.forEach((_, idx) => {
+    const el = document.getElementById('pre-'+idx);
+    if(el) el.textContent = clipPromptText(idx);
+  });
+}
+
+function shiftRight(i){
+  if(i >= chunks.length - 1) return;
+  if(chunks[i].length <= 1) return;
+  const moved = chunks[i].pop();
+  chunks[i+1].unshift(moved);
+  renderOutput();
+}
+function shiftLeft(i){
+  if(i >= chunks.length - 1) return;
+  if(chunks[i+1].length <= 1) return;
+  const moved = chunks[i+1].shift();
+  chunks[i].push(moved);
+  if(chunks[i+1].length === 0) chunks.splice(i+1,1);
+  renderOutput();
+}
+function mergeWithNext(i){
+  if(i >= chunks.length - 1) return;
+  chunks[i] = chunks[i].concat(chunks[i+1]);
+  chunks.splice(i+1, 1);
+  renderOutput();
+}
+function splitChunk(i){
+  const arr = chunks[i];
+  if(arr.length <= 1) return;
+  const mid = Math.ceil(arr.length/2);
+  chunks.splice(i, 1, arr.slice(0, mid), arr.slice(mid));
+  renderOutput();
+}
+
+function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function updateAction(i, value){
+  actionNotes[i] = value;
+}
+
+function clipPromptText(i){
+  const arr = chunks[i];
+  const action = (actionNotes[i] || '').trim();
+  const speakersInClip = chunkSpeakers(arr);
+  let lines = [`SETTING: ${selectedSetting}`];
+  if(speakersInClip.length){
+    const descs = speakersInClip.map(sp => `${sp}: ${(characterDescs[sp] || sp).trim()}`);
+    lines.push(`CHARACTER: ${descs.join(' / ')}`);
+    const wardrobes = speakersInClip
+      .map(sp => ({ sp, w: (characterWardrobe[sp] || '').trim() }))
+      .filter(x => x.w);
+    if(wardrobes.length){
+      lines.push(`WARDROBE: ${wardrobes.map(x => `${x.sp}: ${x.w}`).join(' / ')}`);
+    }
+  }
+  if(action) lines.push(`ACTION: ${action}`);
+
+  const blocks = chunkDialogueBlocks(arr);
+  const hasNamedSpeaker = blocks.some(b => b.speaker);
+  if(hasNamedSpeaker && blocks.length > 1){
+    // Multiple speaker turns in this clip — label each so it's clear who's talking when.
+    lines.push('DIALOGUE:');
+    blocks.forEach(b => lines.push(`${b.speaker || 'V.O.'}: "${b.text}"`));
+  } else {
+    const text = chunkText(arr);
+    lines.push(`DIALOGUE: "${text}"`);
+  }
+  lines.push(`STYLE: ${QUALITY_PROMPT}`);
+  lines.push(`DURATION: ${clipDuration(arr)} seconds`);
+  lines.push(`NOTE: ${IMAGE_NOTE}`);
+  return lines.join('\n');
+}
+
+function renderOutput(){
+  const out = document.getElementById('output');
+  if(!chunks.length){
+    out.innerHTML = `<div class="empty">Paste or upload a script above, choose a setting, then click "Generate scenes."</div>`;
+    return;
+  }
+
+  let html = '';
+
+  if(speakers.length){
+    html += `
+      <div class="step" id="charactersPanel">
+        <div class="step-head"><div class="step-tag">★</div><div class="step-label">Detected characters (${speakers.length})</div></div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6;">Found ${speakers.length} speaker${speakers.length>1?'s':''} in your script. Refine how each one should look below — appearance is added as a CHARACTER line and outfit as a WARDROBE line, to every clip they appear in.</div>
+        ${speakers.map((sp, i) => `
+          <div style="margin-bottom:16px;">
+            <label style="font-size:11px;text-transform:uppercase;color:var(--accent);letter-spacing:.05em;">${escapeHtml(sp)}</label>
+            <input class="custom-setting-input" style="margin-top:4px;" value="${escapeHtml(characterDescs[sp]||'')}"
+                   placeholder="Describe how ${escapeHtml(sp)} should look on screen..."
+                   oninput="updateCharacterDesc(${i}, this.value)">
+            <label style="display:block;font-size:10.5px;text-transform:uppercase;color:var(--muted);letter-spacing:.05em;margin-top:8px;">Wardrobe</label>
+            <input class="custom-setting-input" style="margin-top:4px;" value="${escapeHtml(characterWardrobe[sp]||'')}"
+                   placeholder="Describe what ${escapeHtml(sp)} is wearing..."
+                   oninput="updateCharacterWardrobe(${i}, this.value)">
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  html += `
+    <div class="out-actions">
+      <button class="mini" onclick="copyAll()">Copy all</button>
+      <button class="mini" onclick="downloadAll()">Download .txt</button>
+    </div>
+  `;
+
+  chunks.forEach((arr, i) => {
+    const wc = chunkWordCount(arr);
+    const secs = chunkSeconds(arr);
+    const bucket = clipDuration(arr);
+    const over = secs > MAX_DURATION + 0.5;
+
+    html += `
+      <div class="clip">
+        <div class="clip-head">
+          <div class="clip-title">Clip ${i+1}</div>
+          <div class="clip-dur ${over?'over':''}">${wc} words · ${bucket}s clip${over?` (~${secs}s ⚠ over)`:''}</div>
+        </div>
+        <label style="display:block;font-size:11px;text-transform:uppercase;color:var(--accent);letter-spacing:.05em;margin-bottom:4px;">Set the action</label>
+        <input class="action-input" id="actionInput-${i}" placeholder="Old man adds a spoon of chia seeds into a glass of warm water"
+               value="${escapeHtml(actionNotes[i]||'')}" oninput="updateAction(${i}, this.value); document.getElementById('pre-${i}').textContent = clipPromptText(${i});">
+        <pre id="pre-${i}">${escapeHtml(clipPromptText(i))}</pre>
+        <div class="clip-tools">
+          <button class="split-mini" onclick="splitChunk(${i})" ${arr.length<=1?'disabled':''}>Split in half</button>
+          <button class="copy-mini" onclick="copyOne(${i})">📋 Copy prompt</button>
+        </div>
+      </div>
+    `;
+
+    if(i < chunks.length - 1){
+      html += `
+        <div class="boundary">
+          <div class="bline"></div>
+          <button onclick="shiftLeft(${i})" ${chunks[i+1].length<=1?'disabled':''} title="Pull next sentence back">◀ pull back</button>
+          <button onclick="mergeWithNext(${i})" title="Merge these two clips">merge ↕</button>
+          <button onclick="shiftRight(${i})" ${chunks[i].length<=1?'disabled':''} title="Push last sentence forward">push forward ▶</button>
+          <div class="bline"></div>
+        </div>
+      `;
+    }
+  });
+
+  out.innerHTML = html;
+}
+
+// navigator.clipboard.writeText silently fails (or is undefined) when this file is
+// opened directly as file:// rather than served over https, so fall back to the
+// old textarea + execCommand('copy') trick when needed.
+function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext){
+    return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  }
+  return fallbackCopy(text);
+}
+function fallbackCopy(text){
+  return new Promise((resolve, reject) => {
+    try{
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      ok ? resolve() : reject(new Error('execCommand copy failed'));
+    }catch(e){
+      reject(e);
+    }
+  });
+}
+
+function copyOne(i){
+  copyText(clipPromptText(i))
+    .then(() => toast('Prompt copied — paste into Google Flow'))
+    .catch(() => toast('Copy failed — select the text and copy manually'));
+}
+function copyAll(){
+  const text = chunks.map((_,i) => `--- Clip ${i+1} ---\n${clipPromptText(i)}`).join('\n\n');
+  copyText(text)
+    .then(() => toast('All prompts copied'))
+    .catch(() => toast('Copy failed — select the text and copy manually'));
+}
+function downloadAll(){
+  const text = chunks.map((_,i) => `--- Clip ${i+1} ---\n${clipPromptText(i)}`).join('\n\n');
+  const blob = new Blob([text], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'ai-video-prompts.txt'; a.click();
+  URL.revokeObjectURL(url);
+}
+function toast(msg){
+  let t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = `position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--accent);color:var(--on-accent);padding:10px 18px;border-radius:3px;
+    font-family:'ITC Avant Garde Gothic','Poppins',sans-serif;font-weight:600;font-size:13px;z-index:999;
+    box-shadow:0 8px 20px rgba(0,0,0,.4);`;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 1500);
+}
+
+renderSettingChips();
+cutScript();
+</script>
+
+</body>
+</html>
